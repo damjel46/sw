@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude_ai_Figma__get_screenshot",
+      "mcp__claude_ai_Figma__get_design_context",
+      "mcp__claude_ai_Figma__get_metadata",
+      "Bash(grep -oE 'id=\\\\\\\\\"[0-9]+:[0-9]+\\\\\\\\\" name=\\\\\\\\\"[^\"]{5,60}\\\\\\\\\"' \"C:\\\\Users\\\\shdlr\\\\.claude\\\\projects\\\\c--Users-shdlr-Desktop-sw\\\\ae89e2ad-18e5-4648-b61c-a54294d8acd3\\\\tool-results\\\\mcp-claude_ai_Figma-get_metadata-1775231320501.txt\")",
+      "Bash(npm --version)",
+      "Bash(npx create-expo-app@latest SafePaths --template blank-typescript)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx expo:*)",
+      "Bash(where adb:*)",
+      "Read(//c/Users/shdlr/AppData/Local/Android/Sdk/**)",
+      "Bash(java -version)",
+      "Bash(npm ls:*)",
+      "Bash(./gradlew assembleRelease)",
+      "Bash(./gradlew assembleRelease --stacktrace)",
+      "Bash(./gradlew clean:*)",
+      "Bash(keytool -list -v -keystore __TRACKED_VAR__/.android/debug.keystore -alias androiddebugkey -storepass android)",
+      "Bash(keytool -exportcert -alias androiddebugkey -keystore __TRACKED_VAR__/.android/debug.keystore -storepass android)",
+      "Bash(openssl dgst:*)",
+      "Bash(openssl base64:*)",
+      "Bash(sed -i 's/android.kotlinVersion=1.5.10/android.kotlinVersion=2.0.21/' \"c:/Users/shdlr/Desktop/sw/SafePaths/android/gradle.properties\")",
+      "Bash(echo \"sdk.dir=C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\shdlr\\\\\\\\\\\\\\\\AppData\\\\\\\\\\\\\\\\Local\\\\\\\\\\\\\\\\Android\\\\\\\\\\\\\\\\Sdk\")",
+      "Bash(export ANDROID_HOME=\"C:/Users/shdlr/AppData/Local/Android/Sdk\")",
+      "Bash(keytool -exportcert -alias androiddebugkey -keystore \"C:/Users/shdlr/.android/debug.keystore\" -storepass android)",
+      "Bash(keytool -printcert -jarfile \"c:/Users/shdlr/Desktop/sw/SafePaths-v1.0.apk\")",
+      "Bash(\"C:/Users/shdlr/AppData/Local/Android/Sdk/build-tools/35.0.0/apksigner\" verify:*)",
+      "Bash(\"C:/Users/shdlr/AppData/Local/Android/Sdk/build-tools/36.1.0/apksigner.bat\" verify:*)",
+      "Bash(xxd -r -p)",
+      "Bash(git init:*)",
+      "Bash(git remote:*)",
+      "Bash(git add:*)",
+      "Bash(git rm:*)"
+    ]
+  }
+}

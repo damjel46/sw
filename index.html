@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SAFE PATHS — Serene Walk</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans KR',sans-serif;background:#1a1a1a;display:flex;justify-content:center;align-items:center;min-height:100vh;overflow:hidden}
+.phone-frame{width:390px;height:844px;background:#faf9f6;position:relative;overflow:hidden;border-radius:40px;box-shadow:0 25px 80px rgba(0,0,0,.4)}
+
+/* Screen system: each screen is a full-size layer */
+.screen{position:absolute;inset:0;background:#faf9f6;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .45s ease;display:flex;flex-direction:column;overflow:hidden}
+.screen.hidden-right{transform:translateX(100%);opacity:0;pointer-events:none}
+.screen.hidden-left{transform:translateX(-100%);opacity:0;pointer-events:none}
+.screen.active{transform:translateX(0);opacity:1;pointer-events:auto}
+
+/* Scrollable area inside each screen — fills space between header and nav */
+.screen-scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.screen-scroll::-webkit-scrollbar{display:none}
+
+/* BOTTOM NAV — inside screen flex, never scrolls */
+.bottom-nav{flex-shrink:0;background:rgba(250,249,246,.92);backdrop-filter:blur(6px);border-radius:32px 32px 0 0;padding:12px 20px 28px;display:flex;justify-content:space-around;align-items:center;box-shadow:0 -10px 40px rgba(48,51,48,.04)}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border:none;background:none;padding:8px 16px;transition:all .2s;border-radius:9999px}
+.nav-item svg{width:18px;height:18px}
+.nav-item span{font-family:'Inter',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:1.1px;font-weight:500}
+.nav-item.active{background:#516452}
+.nav-item.active svg{color:#faf9f6}.nav-item.active span{color:#faf9f6}
+.nav-item:not(.active) svg{color:rgba(81,100,82,.6)}.nav-item:not(.active) span{color:rgba(81,100,82,.6)}
+.nav-item:hover:not(.active){background:rgba(81,100,82,.08)}
+.nav-profile-thumb{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#c5a882,#8b7a6a);border:2px solid #e7e9e4;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:600;transition:all .2s}
+.nav-profile-thumb:hover{border-color:#516452}
+
+/* ONBOARDING */
+#onboarding{z-index:10}
+.onb-header{display:flex;justify-content:space-between;align-items:center;padding:60px 32px 0}
+.onb-logo{font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:#516452;letter-spacing:2px}
+.onb-skip{font-family:'Inter',sans-serif;font-weight:500;font-size:14px;color:rgba(93,96,92,.6);cursor:pointer;letter-spacing:.35px;border:none;background:none}
+.onb-skip:hover{color:rgba(93,96,92,.9)}
+.onb-hero{position:relative;margin:20px 32px 0;height:380px;border-radius:40px;overflow:hidden;background:linear-gradient(135deg,#d3e8d2,#e8e4d0,#c5d4c6)}
+.onb-hero-blur1{position:absolute;width:256px;height:256px;right:-48px;top:-48px;background:rgba(211,232,210,.3);filter:blur(32px);border-radius:50%}
+.onb-hero-blur2{position:absolute;width:192px;height:192px;left:-32px;bottom:-32px;background:rgba(241,232,207,.4);filter:blur(32px);border-radius:50%}
+.onb-hero-illustration{width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+.person-body{width:60px;height:140px;background:#4a6b4e;border-radius:30px 30px 8px 8px;position:absolute;bottom:60px;left:50px}
+.person-head{width:48px;height:48px;background:#f5d5b8;border-radius:50%;position:absolute;bottom:200px;left:56px}
+.person-hair{width:52px;height:28px;background:#3a2820;border-radius:26px 26px 0 0;position:absolute;bottom:222px;left:54px}
+.person-legs{position:absolute;bottom:0;left:40px}
+.person-leg{width:16px;height:70px;background:#516452;border-radius:0 0 8px 8px;display:inline-block;margin:0 4px}
+.person-leg:first-child{transform:rotate(-10deg);transform-origin:top center}
+.person-leg:last-child{transform:rotate(10deg);transform-origin:top center}
+.crosswalk{position:absolute;bottom:0;left:0;right:0;height:60px;display:flex;gap:12px;justify-content:center;align-items:center;padding:0 20px}
+.crosswalk-stripe{flex:1;height:8px;background:rgba(255,255,255,.6);border-radius:4px}
+.traffic-light{position:absolute;top:30px;right:30px;width:36px;height:90px;background:#303330;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
+.light{width:20px;height:20px;border-radius:50%}
+.light.red{background:#444}.light.yellow{background:#444}
+.light.green{background:#4ade80;box-shadow:0 0 12px #4ade80}
+.onb-glass-card{position:absolute;bottom:32px;left:32px;right:32px;z-index:2;background:rgba(250,249,246,.85);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.3);border-radius:24px;padding:20px;display:flex;gap:16px;align-items:center}
+.onb-glass-icon{width:48px;height:48px;background:#516452;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.onb-glass-icon svg{width:18px;height:18px}
+.onb-glass-text h3{font-size:18px;color:#303330;font-weight:500;margin-bottom:2px}
+.onb-glass-text p{font-size:14px;color:#5d605c;line-height:1.4}
+.onb-story{padding:32px 32px 0}
+.onb-story h1{font-size:34px;color:#303330;font-weight:500;line-height:1.1;letter-spacing:-.9px}
+.onb-story h1 span{color:#516452}
+.onb-story p{margin-top:20px;font-size:17px;color:rgba(93,96,92,.8);line-height:1.6}
+.onb-bottom{padding:28px 32px 40px}
+.onb-dots{display:flex;gap:8px;margin-bottom:28px}
+.onb-dot{height:6px;border-radius:9999px}
+.onb-dot.active{width:32px;background:#516452}.onb-dot.inactive{width:6px;background:#e1e3de}
+.onb-cta{display:inline-flex;align-items:center;gap:8px;background:#516452;color:#e9ffe8;border:none;padding:20px 40px;border-radius:9999px;font-size:16px;font-family:'Noto Sans KR',sans-serif;font-weight:500;cursor:pointer;transition:all .3s;box-shadow:0 32px 64px -4px rgba(48,51,48,.05)}
+.onb-cta:hover{background:#455846;transform:translateY(-2px)}
+
+/* AUTH */
+#auth{z-index:9}
+.auth-blur1{position:absolute;width:156px;height:156px;right:-20px;top:-89px;background:rgba(241,232,207,.3);filter:blur(50px);border-radius:50%;z-index:0}
+.auth-blur2{position:absolute;width:117px;height:117px;left:-20px;bottom:-45px;background:rgba(211,232,210,.2);filter:blur(40px);border-radius:50%;z-index:0}
+.auth-content{padding:49px 24px 40px;display:flex;flex-direction:column;gap:28px;position:relative;z-index:1}
+.auth-brand{display:flex;flex-direction:column;align-items:center;gap:8px}
+.auth-brand-icon{width:64px;height:53px;background:#e1e3de;border-radius:9999px;display:flex;align-items:center;justify-content:center}
+.auth-container{background:#fff;border:1px solid rgba(176,179,174,.1);border-radius:32px;padding:33px;position:relative;box-shadow:0 32px 64px -4px rgba(48,51,48,.05);display:flex;flex-direction:column;gap:32px}
+.auth-toggle{background:#f4f4f0;border-radius:9999px;padding:6px;display:flex}
+.auth-toggle-btn{flex:1;padding:10px 16px;border-radius:9999px;border:none;background:none;font-family:'Noto Sans KR',sans-serif;font-size:14px;color:#5d605c;cursor:pointer;transition:all .3s;font-weight:500}
+.auth-toggle-btn.active{background:#fff;color:#516452;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.auth-form{display:flex;flex-direction:column;gap:20px}
+.form-group{display:flex;flex-direction:column;gap:8px}
+.form-label{font-size:11px;color:#5d605c;text-transform:uppercase;letter-spacing:1.1px;padding-left:16px;font-weight:500}
+.form-input{background:#f4f4f0;border:none;border-radius:16px;padding:18px 20px;font-size:16px;font-family:'Inter',sans-serif;color:#303330;outline:none;transition:all .3s}
+.form-input::placeholder{color:#b0b3ae}
+.form-input:focus{background:#eef0eb;box-shadow:0 0 0 2px rgba(81,100,82,.2)}
+.form-input.error{box-shadow:0 0 0 2px rgba(167,59,33,.3)}
+.form-options{display:flex;justify-content:space-between;align-items:center;padding:0 8px}
+.form-checkbox{display:flex;align-items:center;gap:12px;cursor:pointer}
+.checkbox-box{width:20px;height:20px;border:1px solid rgba(176,179,174,.3);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;transition:all .3s;flex-shrink:0}
+.checkbox-box.checked{background:#516452;border-color:#516452}
+.checkbox-box svg{width:12px;height:12px;opacity:0;transition:opacity .2s}
+.checkbox-box.checked svg{opacity:1}
+.form-link{font-size:12px;color:#516452;cursor:pointer;border:none;background:none;font-family:'Noto Sans KR',sans-serif}
+.form-link:hover{text-decoration:underline}
+.auth-submit{width:100%;padding:16px;border-radius:9999px;border:none;background:#516452;color:#e9ffe8;font-size:16px;font-family:'Noto Sans KR',sans-serif;font-weight:500;cursor:pointer;transition:all .3s;box-shadow:0 8px 20px -4px rgba(81,100,82,.3)}
+.auth-submit:hover{background:#455846;transform:translateY(-1px)}
+.auth-divider{display:flex;align-items:center;justify-content:center;position:relative}
+.auth-divider::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(176,179,174,.15)}
+.auth-divider span{background:#fff;padding:0 16px;font-size:10px;color:#b0b3ae;text-transform:uppercase;letter-spacing:1px;position:relative;z-index:1}
+.social-logins{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.social-btn{height:56px;border-radius:16px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.social-btn.google,.social-btn.apple{background:#f4f4f0}
+.social-btn.kakao{background:#fee500}
+.social-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.social-btn svg{width:20px;height:20px;opacity:.8}
+.auth-footer{text-align:center;font-size:12px;color:#5d605c;line-height:1.6;padding:0 16px}
+.auth-footer a{color:#5d605c;text-decoration:underline;text-decoration-color:rgba(176,179,174,.3)}
+.auth-back{position:absolute;top:20px;left:24px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.8);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);z-index:5;transition:all .2s}
+.auth-back:hover{background:#fff}
+
+/* APP HEADER (shared for main screens) */
+.app-header{flex-shrink:0;background:rgba(250,249,246,.92);backdrop-filter:blur(6px);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 2px rgba(0,0,0,.05);z-index:5}
+.app-header-left{display:flex;align-items:center;gap:12px}
+.app-header-avatar{width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;cursor:pointer;transition:all .2s}
+.app-header-avatar:hover{opacity:.8}
+.app-header-avatar.with-border{border:2px solid #d3e8d2}
+.app-header-avatar-inner{width:100%;height:100%;background:linear-gradient(135deg,#c5a882,#8b7a6a);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;font-weight:600}
+.app-header-name{font-family:'Manrope',sans-serif;font-weight:700;font-size:20px;color:#516452;letter-spacing:.5px}
+.app-header-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:none;background:none;cursor:pointer;color:#5d605c;transition:all .2s}
+.app-header-btn:hover{background:rgba(0,0,0,.05)}
+
+/* SEARCH */
+.search-content{padding:24px}
+.search-content>*+*{margin-top:32px}
+.search-input-wrap{position:relative}
+.search-input{width:100%;background:#e7e9e4;border:none;border-radius:16px;padding:22px 56px;font-size:18px;font-family:'Noto Sans KR',sans-serif;color:#303330;outline:none;transition:all .3s}
+.search-input::placeholder{color:rgba(93,96,92,.5)}
+.search-input:focus{background:#dfe1dc;box-shadow:0 0 0 2px rgba(81,100,82,.15)}
+.search-icon-left{position:absolute;left:24px;top:50%;transform:translateY(-50%);color:#5d605c}
+.search-icon-right{position:absolute;right:24px;top:50%;transform:translateY(-50%);color:#5d605c;cursor:pointer;background:none;border:none;padding:4px}
+.search-chips{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.search-chip{display:flex;align-items:center;gap:8px;padding:10px 20px;background:#f4f4f0;border-radius:9999px;border:none;cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:14px;color:#303330;transition:all .2s}
+.search-chip.home-chip{background:#516452;color:#fff}
+.search-chip:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.search-chip svg{width:14px;height:14px}
+.chip-add{width:40px;height:40px;background:#f4f4f0;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;color:#5d605c}
+.section-header{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.section-title{font-size:14px;color:#5d605c;text-transform:uppercase;letter-spacing:.7px;font-weight:500}
+.section-action{font-size:12px;color:rgba(81,100,82,.7);cursor:pointer;border:none;background:none;font-family:'Noto Sans KR',sans-serif}
+.recent-list{display:flex;flex-direction:column;gap:4px;margin-top:16px}
+.recent-item{display:flex;align-items:center;gap:16px;padding:12px;border-radius:20px;cursor:pointer;transition:background .2s}
+.recent-item:hover{background:rgba(231,233,228,.5)}
+.recent-icon{width:40px;height:40px;background:#e7e9e4;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.recent-icon svg{width:15px;height:15px;color:#5d605c}
+.recent-name{font-size:15px;color:#303330;font-weight:500}
+.recent-addr{font-size:13px;color:#5d605c;margin-top:2px}
+.map-preview{width:100%;height:160px;border-radius:24px;overflow:hidden;position:relative;background:linear-gradient(135deg,#d4ddd0,#e8e4d0);margin-top:16px}
+.map-preview-gradient{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.15),transparent)}
+.map-preview-tag{position:absolute;bottom:16px;left:16px;background:rgba(255,255,255,.9);backdrop-filter:blur(2px);border-radius:9999px;padding:6px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1)}
+.map-preview-dot{width:8px;height:8px;background:#516452;border-radius:50%}
+.map-preview-text{font-size:12px;color:#303330;font-weight:500}
+.map-grid{position:absolute;inset:0;opacity:.3;background-image:linear-gradient(rgba(81,100,82,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(81,100,82,.2) 1px,transparent 1px);background-size:40px 40px}
+.map-road{position:absolute;background:rgba(255,255,255,.5);border-radius:2px}
+.stop-card{background:#f4f4f0;border-radius:32px;padding:21px;display:flex;flex-direction:column;gap:16px;cursor:pointer;transition:all .2s}
+.stop-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.06)}
+.stop-id{font-family:'Inter',sans-serif;font-size:11px;color:#516452;font-weight:600;text-transform:uppercase;letter-spacing:1.1px}
+.stop-name{font-size:18px;color:#303330;font-weight:500;margin-top:4px}
+.stop-bookmark{background:none;border:none;cursor:pointer;color:#5d605c;padding:4px}
+.bus-line{background:#fff;border-radius:16px;padding:12px;display:flex;justify-content:space-between;align-items:center}
+.bus-info{display:flex;align-items:center;gap:12px}
+.bus-badge{padding:2px 8px;border-radius:4px;font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:-.55px}
+.bus-badge.green{background:rgba(81,100,82,.1);color:#516452}
+.bus-badge.brown{background:rgba(123,87,69,.1);color:#7b5745}
+.bus-badge.blue{background:rgba(34,139,230,.1);color:#228be6}
+.bus-time{font-size:14px}.bus-time.soon{color:#a73b21;font-weight:500}.bus-time.normal{color:#5d605c}
+
+/* MAP SCREEN — full bleed, no header/nav flex (custom layout) */
+#mapscreen .screen-scroll{position:relative;overflow:hidden}
+.map-full{width:100%;height:100%;position:relative;background:linear-gradient(145deg,#e8e6df,#d8ddd5,#e2dfd6)}
+.map-full .map-grid{opacity:.15;background-size:50px 50px}
+.map-full .map-road{background:rgba(255,255,255,.6)}
+.map-header{position:absolute;top:0;left:0;right:0;z-index:10;background:rgba(250,249,246,.8);backdrop-filter:blur(6px);padding:16px 24px;display:flex;align-items:center;gap:12px;box-shadow:0 32px 64px -4px rgba(48,51,48,.05)}
+.map-header-bg{width:40px;height:40px;background:#e7e9e4;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.map-header-bg:hover{background:#dfe1dc}
+.map-header-bg svg{width:18px;height:18px;color:#516452}
+.map-header-title{font-family:'Manrope',sans-serif;font-weight:700;font-size:18px;color:#516452;letter-spacing:-.45px}
+.signal-marker{position:absolute;z-index:5;backdrop-filter:blur(6px);background:rgba(255,255,255,.9);border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 20px 25px -5px rgba(0,0,0,.1);cursor:pointer;transition:transform .2s}
+.signal-marker:hover{transform:scale(1.1)}
+.signal-circle{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;color:#fff}
+.signal-circle.red{background:#a73b21}.signal-circle.green{background:#516452}
+.signal-label{font-family:'Manrope',sans-serif;font-weight:800;font-size:10px;color:#303330}
+.signal-label.green-text{color:#516452}
+.current-loc{position:absolute;z-index:5;width:24px;height:24px}
+.current-loc-outer{width:48px;height:48px;background:rgba(81,100,82,.2);border-radius:50%;position:absolute;top:-12px;left:-12px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.2);opacity:.5}}
+.current-loc-inner{width:24px;height:24px;background:#516452;border:4px solid #faf9f6;border-radius:50%;position:relative;z-index:1;box-shadow:0 4px 6px rgba(0,0,0,.1)}
+.map-fab{position:absolute;right:24px;z-index:5;display:flex;flex-direction:column;gap:12px}
+.fab-btn{width:48px;height:48px;background:#fff;border-radius:16px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 15px -3px rgba(0,0,0,.1);transition:all .2s}
+.fab-btn:hover{transform:translateY(-2px)}
+.fab-btn svg{width:20px;height:20px;color:#5d605c}
+.bottom-sheet{position:absolute;bottom:80px;left:0;right:0;z-index:10;background:rgba(250,249,246,.95);backdrop-filter:blur(10px);border-radius:32px 32px 0 0;padding:0 25px 24px;box-shadow:0 -10px 40px rgba(48,51,48,.08);transition:transform .4s cubic-bezier(.4,0,.2,1)}
+.sheet-handle{width:48px;height:4px;background:#d1d5db;border-radius:9999px;margin:16px auto;cursor:pointer}
+.nav-summary{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.nav-time-label{font-size:14px;color:#5d605c;margin-bottom:4px}
+.nav-time-value{font-size:40px;font-weight:700;color:#303330}
+.nav-time-unit{font-size:20px;font-weight:500}
+.nav-arrival{text-align:right}
+.nav-arrival-badge{display:inline-block;background:rgba(81,100,82,.1);color:#516452;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;letter-spacing:.5px;margin-bottom:8px}
+.nav-arrival-text{font-size:14px;color:#5d605c}
+.nav-stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.nav-stat{background:#f4f4f0;border-radius:20px;padding:20px}
+.nav-stat-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.nav-stat-header svg{width:12px;height:14px;color:#516452}
+.nav-stat-label{font-size:12px;color:#5d605c}
+.nav-stat-value{font-size:16px;color:#303330;font-weight:500;line-height:1.4}
+.nav-end-btn{width:100%;padding:20px;border-radius:16px;border:none;background:#303330;color:#fff;font-size:16px;font-family:'Noto Sans KR',sans-serif;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s}
+.nav-end-btn:hover{background:#1a1a1a}
+
+/* SAVED PLACES */
+.saved-content{padding:24px}
+.saved-content>*+*{margin-top:24px}
+.saved-title{font-size:30px;color:#303330;font-weight:500;letter-spacing:-.75px}
+.saved-subtitle{font-size:16px;color:#5d605c;opacity:.7;margin-top:4px}
+.place-card{background:#f4f4f0;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px;cursor:pointer;transition:all .2s}
+.place-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.06)}
+.place-icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.place-icon svg{width:18px;height:18px}
+.place-icon.home{background:#d3e8d2}.place-icon.home svg{color:#516452}
+.place-icon.school{background:#ffdbcb}.place-icon.school svg{color:#a73b21}
+.place-icon.work{background:#f1e8cf}.place-icon.work svg{color:#7b5745}
+.place-name{font-size:18px;color:#303330;font-weight:500}
+.place-addr{font-size:14px;color:#5d605c}
+.route-card{background:#fff;border-radius:28px;padding:16px;display:flex;gap:16px;align-items:flex-start;box-shadow:0 2px 12px rgba(0,0,0,.02);cursor:pointer;transition:all .2s}
+.route-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.route-thumb{width:96px;height:96px;border-radius:16px;background:#eeeeea;overflow:hidden;flex-shrink:0;position:relative}
+.route-thumb .map-grid{opacity:.2}
+.route-thumb .map-road{background:rgba(81,100,82,.3)}
+.route-info{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:96px}
+.route-name{font-size:18px;color:#303330;font-weight:500}
+.route-dist{font-size:14px;color:#5d605c;display:flex;align-items:center;gap:4px;margin-top:4px}
+.route-tags{display:flex;gap:16px;margin-top:12px}
+.route-tag{display:flex;align-items:center;gap:6px;background:#f4f4f0;border-radius:9999px;padding:4px 12px;font-size:12px;font-weight:600}
+.route-tag.time{color:#4e604f}.route-tag.cal{color:#775342}
+.add-route{border:2px dashed rgba(176,179,174,.3);border-radius:28px;padding:26px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:all .2s}
+.add-route:hover{border-color:rgba(176,179,174,.6);background:rgba(244,244,240,.5)}
+
+/* NAVIGATION (경로 안내) */
+.nav-content{padding:24px}
+.nav-content>*+*{margin-top:32px}
+.nav-dest-badge{display:inline-flex;align-self:center;background:#e7e9e4;padding:6px 16px;border-radius:9999px;font-family:'Inter',sans-serif;font-size:12px;color:#516452;text-transform:uppercase;letter-spacing:1.2px}
+.nav-dest-name{font-size:30px;color:#303330;font-weight:500;text-align:center;letter-spacing:-.75px;margin-top:8px}
+.nav-dest-detail{font-size:16px;color:#5d605c;text-align:center;margin-top:4px}
+.speed-gauge{display:flex;justify-content:center;padding-top:8px;position:relative}
+.gauge-ring{width:256px;height:256px;background:#f4f4f0;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 32px 64px -4px rgba(48,51,48,.05)}
+.gauge-track{position:absolute;inset:16px;border:12px solid #e7e9e4;border-radius:50%}
+.gauge-active{position:absolute;inset:16px;border:12px solid transparent;border-top-color:#516452;border-right-color:#516452;border-bottom-color:#516452;border-radius:50%;transform:rotate(-45deg)}
+.gauge-value{font-family:'Manrope',sans-serif;font-weight:800;font-size:36px;color:#516452;text-align:center}
+.gauge-label{font-size:14px;color:#5d605c;text-align:center;margin-top:4px}
+.signal-float{position:absolute;bottom:-8px;right:-16px;background:#7b5745;border-radius:24px;padding:12px 20px;display:flex;align-items:center;gap:8px;box-shadow:0 32px 64px -4px rgba(48,51,48,.05)}
+.signal-float-text{font-size:14px;color:#fff7f5;letter-spacing:-.35px}
+.tbt-card{background:#fff;border-radius:32px;padding:24px;display:flex;gap:20px;align-items:flex-start;box-shadow:0 32px 64px -4px rgba(48,51,48,.05)}
+.tbt-icon{width:56px;height:56px;background:#d3e8d2;border-radius:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tbt-icon svg{width:24px;height:24px;color:#516452}
+.tbt-title{font-size:18px;color:#303330;font-weight:500}
+.tbt-desc{font-size:14px;color:#5d605c;margin-top:4px}
+.transit-card{background:rgba(255,219,203,.4);backdrop-filter:blur(2px);border-radius:32px;padding:24px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .2s}
+.transit-card:hover{background:rgba(255,219,203,.55)}
+.transit-left{display:flex;gap:20px;align-items:center}
+.transit-icon{width:48px;height:48px;background:#7b5745;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.transit-icon svg{width:18px;height:18px;color:#fff}
+.transit-num{font-family:'Manrope',sans-serif;font-weight:800;font-size:16px;color:#7b5745}
+.transit-text{font-size:14px;color:#6c4a39}
+.transit-sub{font-size:12px;color:#516452;margin-top:2px}
+.nav-minimap{width:100%;height:192px;background:#e7e9e4;border-radius:32px;overflow:hidden;position:relative}
+.nav-minimap .map-grid{opacity:.15}
+.nav-minimap .map-road{background:rgba(255,255,255,.5)}
+.minimap-loc{position:absolute;bottom:18px;left:24px;display:flex;align-items:center;gap:8px}
+.minimap-loc-dot{width:12px;height:12px;background:#516452;border-radius:50%}
+.minimap-loc-text{font-size:12px;color:#5d605c;text-transform:uppercase;letter-spacing:1.2px}
+
+/* PROFILE */
+.profile-content{padding:24px}
+.profile-content>*+*{margin-top:32px}
+.profile-header{display:flex;flex-direction:column;align-items:center}
+.profile-avatar{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#c5a882,#8b7a6a);margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;align-items:center;justify-content:center;font-size:36px;color:#fff;font-weight:600}
+.profile-name{font-size:30px;color:#303330;font-weight:500;letter-spacing:-.75px}
+.profile-email{font-size:16px;color:#5d605c;margin-top:4px}
+.profile-edit-btn{margin-top:16px;border:1px solid rgba(176,179,174,.3);border-radius:9999px;padding:9px 25px;background:none;font-family:'Noto Sans KR',sans-serif;font-size:14px;color:#516452;cursor:pointer;transition:all .2s}
+.profile-edit-btn:hover{background:rgba(81,100,82,.05)}
+.settings-card{background:#f4f4f0;border-radius:32px;padding:24px;display:flex;flex-direction:column;gap:24px}
+.settings-title{display:flex;align-items:center;gap:8px;font-size:18px;color:#303330;font-weight:500;letter-spacing:-.45px}
+.settings-title svg{width:18px;height:18px;color:#516452}
+.setting-row{display:flex;align-items:center;justify-content:space-between}
+.setting-label{font-size:14px;color:#303330}
+.setting-value{font-size:14px;color:#516452;font-weight:600}
+.toggle{width:48px;height:24px;border-radius:9999px;position:relative;cursor:pointer;transition:background .3s}
+.toggle.on{background:#d3e8d2}.toggle.off{background:#e1e3de}
+.toggle-knob{width:16px;height:16px;border-radius:50%;position:absolute;top:4px;transition:all .3s}
+.toggle.on .toggle-knob{right:4px;background:#516452}.toggle.off .toggle-knob{left:4px;background:#fff}
+.slider-row{display:flex;flex-direction:column;gap:12px}
+.slider-track{width:100%;height:8px;background:#e7e9e4;border-radius:9999px;position:relative;cursor:pointer}
+.slider-fill{height:100%;background:#516452;border-radius:9999px}
+.slider-thumb{width:20px;height:20px;background:#516452;border:3px solid #fff;border-radius:50%;position:absolute;top:-6px;transform:translateX(-50%);box-shadow:0 2px 6px rgba(0,0,0,.15);cursor:grab}
+.input-field{background:#fff;border:none;border-radius:12px;padding:14px 16px;font-size:16px;font-family:'Inter',sans-serif;color:#303330;outline:none;width:100%;transition:all .3s}
+.input-field:focus{box-shadow:0 0 0 2px rgba(81,100,82,.2)}
+.input-suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px;color:#797b78}
+.logout-btn{background:rgba(253,121,90,.1);border:none;border-radius:16px;padding:16px 24px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:16px;color:#a73b21;transition:all .2s;width:100%}
+.logout-btn:hover{background:rgba(253,121,90,.2)}
+.version-text{font-family:'Inter',sans-serif;font-size:12px;color:#797b78;text-align:center;text-transform:uppercase;letter-spacing:1.2px}
+
+/* TOAST */
+.toast{position:absolute;top:80px;left:50%;transform:translateX(-50%) translateY(-20px);background:#303330;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;z-index:100;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.countdown-anim{animation:countdownPulse 1s infinite}
+@keyframes countdownPulse{0%,100%{opacity:1}50%{opacity:.7}}
+@media(max-height:900px){.phone-frame{height:100vh;border-radius:0}}
+@media(max-width:420px){.phone-frame{width:100vw;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="phone-frame">
+<div class="toast" id="toast"></div>
+
+<!-- ========== ONBOARDING ========== -->
+<div class="screen active" id="onboarding">
+  <div class="screen-scroll">
+    <div class="onb-header"><div class="onb-logo">SAFE PATHS</div><button class="onb-skip" onclick="goTo('auth')">SKIP</button></div>
+    <div class="onb-hero">
+      <div class="onb-hero-blur1"></div><div class="onb-hero-blur2"></div>
+      <div class="onb-hero-illustration">
+        <div class="traffic-light"><div class="light red"></div><div class="light yellow"></div><div class="light green"></div></div>
+        <div style="width:160px;height:280px;position:relative"><div class="person-hair"></div><div class="person-head"></div><div class="person-body"></div><div class="person-legs"><div class="person-leg"></div><div class="person-leg"></div></div></div>
+        <div class="crosswalk"><div class="crosswalk-stripe"></div><div class="crosswalk-stripe"></div><div class="crosswalk-stripe"></div><div class="crosswalk-stripe"></div><div class="crosswalk-stripe"></div></div>
+      </div>
+      <div class="onb-glass-card"><div class="onb-glass-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="6" r="4"/><rect x="8" y="12" width="8" height="10" rx="2"/></svg></div><div class="onb-glass-text"><h3>초록불 <span class="countdown-anim" id="onb-countdown">12</span>초</h3><p>지금 건너기 안전합니다</p></div></div>
+    </div>
+    <div class="onb-story"><h1>신호등을<br><span>놓치지 마세요</span></h1><p>실시간 신호등 정보를 확인하고<br>더 빠르고 안전하게 이동하세요.</p></div>
+    <div class="onb-bottom"><div class="onb-dots"><div class="onb-dot active"></div><div class="onb-dot inactive"></div><div class="onb-dot inactive"></div></div><button class="onb-cta" onclick="goTo('auth')">시작하기 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button></div>
+  </div>
+</div>
+
+<!-- ========== AUTH ========== -->
+<div class="screen hidden-right" id="auth">
+  <div class="screen-scroll" style="position:relative">
+    <div class="auth-blur1"></div><div class="auth-blur2"></div>
+    <button class="auth-back" onclick="goTo('onboarding')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#303330" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="auth-content">
+      <div class="auth-brand"><div class="auth-brand-icon"><svg viewBox="0 0 20 25" fill="#516452"><path d="M10 0C4.5 0 0 4.5 0 10c0 7.5 10 15 10 15s10-7.5 10-15C20 4.5 15.5 0 10 0zm0 14c-2.2 0-4-1.8-4-4s1.8-4 4-4 4 1.8 4 4-1.8 4-4 4z"/></svg></div></div>
+      <div class="auth-container">
+        <div class="auth-toggle"><button class="auth-toggle-btn active" id="loginTab" onclick="switchAuth('login')">로그인</button><button class="auth-toggle-btn" id="registerTab" onclick="switchAuth('register')">회원가입</button></div>
+        <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group"><label class="form-label">이메일 주소</label><input type="email" class="form-input" placeholder="example@mail.com" id="emailInput" required></div>
+          <div class="form-group"><label class="form-label">비밀번호</label><input type="password" class="form-input" placeholder="••••••••" id="pwInput" required minlength="4"></div>
+          <div class="form-group" id="pwConfirmGroup" style="display:none"><label class="form-label">비밀번호 확인</label><input type="password" class="form-input" placeholder="••••••••" id="pwConfirmInput"></div>
+          <div class="form-options" id="formOptions"><div class="form-checkbox" onclick="toggleCheck()"><div class="checkbox-box" id="checkBox"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2"><path d="M2 6l3 3 5-5"/></svg></div><span style="font-size:12px;color:#5d605c">로그인 유지</span></div><button type="button" class="form-link" onclick="showToast('비밀번호 재설정 이메일을 보냈습니다')">비밀번호 찾기</button></div>
+          <button type="submit" class="auth-submit" id="authSubmitBtn">로그인</button>
+        </form>
+        <div class="auth-divider"><span>또는 소셜 계정으로 로그인</span></div>
+        <div class="social-logins">
+          <button class="social-btn google" onclick="socialLogin()"><svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg></button>
+          <button class="social-btn apple" onclick="socialLogin()"><svg viewBox="0 0 24 24" fill="#303330"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg></button>
+          <button class="social-btn kakao" onclick="socialLogin()"><svg viewBox="0 0 24 24" fill="#3C1E1E"><path d="M12 3C6.48 3 2 6.36 2 10.4c0 2.6 1.73 4.88 4.33 6.17l-1.1 4.07c-.09.35.3.64.6.44l4.84-3.19c.43.04.87.07 1.33.07 5.52 0 10-3.36 10-7.56S17.52 3 12 3z"/></svg></button>
+        </div>
+      </div>
+      <div class="auth-footer">로그인 시 <a href="#">이용약관</a> 및 <a href="#">개인정보처리방침</a>에 동의하게 됩니다.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SEARCH (Map tab) ========== -->
+<div class="screen hidden-right" id="search">
+  <div class="app-header">
+    <div class="app-header-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#516452" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><div class="app-header-name" style="font-size:18px">Explore Paths</div></div>
+    <button class="app-header-btn" onclick="goTo('mapscreen')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5z"/></svg></button>
+  </div>
+  <div class="screen-scroll">
+    <div class="search-content">
+      <div>
+        <div class="search-input-wrap">
+          <svg class="search-icon-left" width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="#5d605c" stroke-width="1.5"><path d="M8 1C4.13 1 1 4.13 1 8c0 5.25 7 11 7 11s7-5.75 7-11c0-3.87-3.13-7-7-7z"/><circle cx="8" cy="8" r="2.5"/></svg>
+          <input type="text" class="search-input" placeholder="어디로 갈까요?" id="searchInput">
+          <button class="search-icon-right" onclick="showToast('음성 인식 시작')"><svg width="14" height="19" viewBox="0 0 14 19" fill="none" stroke="#5d605c" stroke-width="1.5"><rect x="4" y="1" width="6" height="10" rx="3"/><path d="M1 8a6 6 0 0012 0M7 18v-4"/></svg></button>
+        </div>
+        <div class="search-chips">
+          <button class="search-chip home-chip" onclick="selectDest('집')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>집</button>
+          <button class="search-chip" onclick="selectDest('학교')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>학교</button>
+          <button class="search-chip" onclick="selectDest('회사')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a4 4 0 018 0v2"/></svg>회사</button>
+          <button class="chip-add" onclick="showToast('즐겨찾기 추가')">+</button>
+        </div>
+      </div>
+      <div>
+        <div class="section-header"><div class="section-title">최근 검색</div><button class="section-action" onclick="showToast('검색 기록 삭제')">모두 지우기</button></div>
+        <div class="recent-list">
+          <div class="recent-item" onclick="selectDest('강남역 2호선')"><div class="recent-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></div><div><div class="recent-name">강남역 2호선</div><div class="recent-addr">서울 강남구 역삼동</div></div></div>
+          <div class="recent-item" onclick="selectDest('성수동 카페거리')"><div class="recent-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></div><div><div class="recent-name">성수동 카페거리</div><div class="recent-addr">서울 성동구 성수동</div></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-header"><div class="section-title">주변 정류장</div></div>
+        <div class="map-preview"><div class="map-grid"></div><div class="map-preview-gradient"></div><div class="map-preview-tag"><div class="map-preview-dot"></div><div class="map-preview-text">현재 위치: 서초동</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:16px;margin-top:16px">
+          <div class="stop-card" onclick="goTo('mapscreen')">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="stop-id">ID: 22-124</div><div class="stop-name">서초아트자이아파트</div></div><button class="stop-bookmark" onclick="event.stopPropagation();toggleBookmark(this)"><svg width="16" height="19" viewBox="0 0 16 19" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 3a2 2 0 012-2h10a2 2 0 012 2v15l-7-4-7 4V3z"/></svg></button></div>
+            <div style="display:flex;flex-direction:column;gap:12px"><div class="bus-line"><div class="bus-info"><span class="bus-badge green">740</span><span style="font-size:14px;color:#303330">강남역 방면</span></div><span class="bus-time soon">3분</span></div><div class="bus-line"><div class="bus-info"><span class="bus-badge brown">M4403</span><span style="font-size:14px;color:#303330">동탄역 방면</span></div><span class="bus-time normal">12분</span></div></div>
+          </div>
+          <div class="stop-card" onclick="goTo('mapscreen')">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="stop-id">ID: 22-125</div><div class="stop-name">서초동진흥아파트</div></div><button class="stop-bookmark" onclick="event.stopPropagation();toggleBookmark(this)"><svg width="16" height="19" viewBox="0 0 16 19" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 3a2 2 0 012-2h10a2 2 0 012 2v15l-7-4-7 4V3z"/></svg></button></div>
+            <div style="display:flex;flex-direction:column;gap:12px"><div class="bus-line"><div class="bus-info"><span class="bus-badge blue">지하철 2호선</span><span style="font-size:14px;color:#303330">교대역 방면</span></div><span class="bus-time soon">곧 도착</span></div><div class="bus-line"><div class="bus-info"><span class="bus-badge green">4412</span><span style="font-size:14px;color:#303330">교대역 방면</span></div><span class="bus-time normal">8분</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav" data-screen="search"></div>
+</div>
+
+<!-- ========== MAP SCREEN ========== -->
+<div class="screen hidden-right" id="mapscreen">
+  <div class="screen-scroll">
+    <div class="map-full">
+      <div class="map-grid"></div>
+      <div><div class="map-road" style="left:10%;top:25%;width:80%;height:4px"></div><div class="map-road" style="left:10%;top:50%;width:80%;height:4px"></div><div class="map-road" style="left:10%;top:75%;width:80%;height:4px"></div><div class="map-road" style="left:25%;top:5%;width:4px;height:90%"></div><div class="map-road" style="left:50%;top:5%;width:4px;height:90%"></div><div class="map-road" style="left:75%;top:5%;width:4px;height:90%"></div></div>
+      <div class="signal-marker" style="top:265px;right:63px" onclick="showToast('초록불 — 지금 건너세요!')"><div class="signal-circle green" id="walkCounter">12</div><div class="signal-label green-text">WALK</div></div>
+      <div class="signal-marker" style="top:472px;left:217px" onclick="showToast('빨간불 — 잠시 기다려주세요')"><div class="signal-circle red" id="stopCounter">24</div><div class="signal-label">STOP</div></div>
+      <div class="current-loc" style="top:571px;left:86px"><div class="current-loc-outer"></div><div class="current-loc-inner"></div></div>
+      <div class="map-fab" style="top:474px"><button class="fab-btn" onclick="showToast('현재 위치로 이동')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button class="fab-btn" onclick="showToast('레이어 변경')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l10 6-10 6L2 8l10-6zM2 16l10 6 10-6M2 12l10 6 10-6"/></svg></button></div>
+      <div class="map-header"><div class="map-header-bg" onclick="goTo('search')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></div><div class="map-header-title">Explore Paths</div></div>
+      <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle" onclick="toggleSheet()"></div>
+        <div class="nav-summary"><div><div class="nav-time-label">남은 도착 시간</div><div class="nav-time-value">8 <span class="nav-time-unit">분</span></div></div><div class="nav-arrival"><div class="nav-arrival-badge">최적의 경로</div><div class="nav-arrival-text">오전 10:42 도착 예정</div></div></div>
+        <div class="nav-stats"><div class="nav-stat"><div class="nav-stat-header"><svg viewBox="0 0 24 24" fill="none" stroke="#516452" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span class="nav-stat-label">권장 속도</span></div><div class="nav-stat-value">4.8 km/h로<br>걸으세요</div></div><div class="nav-stat"><div class="nav-stat-header"><svg viewBox="0 0 24 24" fill="none" stroke="#516452" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v4l3 3"/></svg><span class="nav-stat-label">다음 신호</span></div><div class="nav-stat-value">120m 뒤<br>초록불 15초</div></div></div>
+        <button class="nav-end-btn" onclick="goTo('search')">경로 안내 종료 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav" data-screen="mapscreen"></div>
+</div>
+
+<!-- ========== SAVED PLACES ========== -->
+<div class="screen hidden-right" id="saved">
+  <div class="app-header">
+    <div class="app-header-left"><div class="app-header-avatar" style="background:#e7e9e4" onclick="goTo('profile')"><div class="app-header-avatar-inner">Y</div></div><div class="app-header-name">Serene Walk</div></div>
+    <button class="app-header-btn" onclick="showToast('검색')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></button>
+  </div>
+  <div class="screen-scroll">
+    <div class="saved-content">
+      <div><div class="saved-title">저장된 장소</div><div class="saved-subtitle">당신의 소중한 장소와 경로를 확인하세요.</div></div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="place-card" onclick="goTo('navigation')"><div class="place-icon home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div><div><div class="place-name">집</div><div class="place-addr">서울특별시 강남구...</div></div></div>
+        <div class="place-card" onclick="goTo('navigation')"><div class="place-icon school"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg></div><div><div class="place-name">학교</div><div class="place-addr">중구 필동로 1길...</div></div></div>
+        <div class="place-card" onclick="goTo('navigation')"><div class="place-icon work"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a4 4 0 018 0v2"/></svg></div><div><div class="place-name">회사</div><div class="place-addr">판교역로 235...</div></div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:24px;color:#303330;font-weight:500;letter-spacing:-.6px">저장된 경로</div><button class="section-action" style="font-size:14px;color:#516452" onclick="showToast('전체 경로 보기')">모두 보기</button></div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="route-card" onclick="goTo('navigation')"><div class="route-thumb"><div class="map-grid"></div><div class="map-road" style="left:20%;top:30%;width:60%;height:2px;transform:rotate(-15deg)"></div><div class="map-road" style="left:40%;top:10%;width:2px;height:80%"></div></div><div class="route-info"><div class="route-name">충장로</div><div class="route-dist"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5d605c" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg> 집에서 12.4km</div><div class="route-tags"><span class="route-tag time">🚶 15분</span><span class="route-tag cal">🔥 120 kcal</span></div></div></div>
+        <div class="route-card" onclick="goTo('navigation')"><div class="route-thumb"><div class="map-grid"></div><div class="map-road" style="left:10%;top:50%;width:80%;height:2px"></div><div class="map-road" style="left:50%;top:20%;width:2px;height:60%"></div></div><div class="route-info"><div class="route-name">첨단지구</div><div class="route-dist"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5d605c" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg> 현재 위치에서 4.2km</div><div class="route-tags"><span class="route-tag time">🚶 28분</span><span class="route-tag cal">🔥 210 kcal</span></div></div></div>
+        <div class="add-route" onclick="showToast('새 경로 추가')"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#5d605c" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg><div style="font-size:14px;color:#5d605c">새로운 경로 추가</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav" data-screen="saved"></div>
+</div>
+
+<!-- ========== NAVIGATION (경로 안내) ========== -->
+<div class="screen hidden-right" id="navigation">
+  <div class="app-header">
+    <div class="app-header-left"><div class="app-header-avatar" style="background:#d3e8d2" onclick="goTo('profile')"><div class="app-header-avatar-inner">Y</div></div><div class="app-header-name">Serene Walk</div></div>
+    <button class="app-header-btn" onclick="showToast('검색')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></button>
+  </div>
+  <div class="screen-scroll">
+    <div class="nav-content">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="nav-dest-badge">Active Navigation</div><div class="nav-dest-name">광주송정역</div><div class="nav-dest-detail">잔여 거리 520m · 도보 7분</div></div>
+      <div class="speed-gauge"><div class="gauge-ring"><div class="gauge-track"></div><div class="gauge-active"></div><div style="position:relative;z-index:2;text-align:center"><div class="gauge-value">4.8</div><div class="gauge-label">km/h로 걸으세요</div></div><div class="signal-float"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff7f5" stroke-width="2"><path d="M12 2v8l4 4"/></svg><span class="signal-float-text"><span id="navSignalCount">12</span>초 남음</span></div></div></div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="tbt-card"><div class="tbt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div><div class="tbt-title">직진 120m 후 횡단보도</div><div class="tbt-desc">상무대로를 따라 계속 이동하세요</div></div></div>
+        <div class="transit-card" onclick="showToast('301번 버스 상세 정보')"><div class="transit-left"><div class="transit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><div style="display:flex;align-items:center;gap:8px"><span class="transit-num">301</span><span class="transit-text">번 버스 3분 후 도착</span></div><div class="transit-sub">탑승 가능</div></div></div><svg width="12" height="20" viewBox="0 0 24 24" fill="none" stroke="#7b5745" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+      <div class="nav-minimap"><div class="map-grid"></div><div class="map-road" style="left:10%;top:40%;width:80%;height:3px"></div><div class="map-road" style="left:40%;top:10%;width:3px;height:80%"></div><div style="position:absolute;inset:0;background:linear-gradient(to top,#e7e9e4,rgba(231,233,228,0) 50%)"></div><div class="minimap-loc"><div class="minimap-loc-dot"></div><div class="minimap-loc-text">실시간 위치 파악 중</div></div></div>
+    </div>
+  </div>
+  <div class="bottom-nav" data-screen="navigation"></div>
+</div>
+
+<!-- ========== PROFILE ========== -->
+<div class="screen hidden-right" id="profile">
+  <div class="app-header">
+    <div class="app-header-left"><div class="app-header-avatar with-border"><div class="app-header-avatar-inner">Y</div></div><div class="app-header-name">Serene Walk</div></div>
+    <button class="app-header-btn" onclick="showToast('설정')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
+  </div>
+  <div class="screen-scroll">
+    <div class="profile-content">
+      <div class="profile-header"><div class="profile-avatar">Y</div><div class="profile-name">이유진</div><div class="profile-email">yujin.lee@example.com</div><button class="profile-edit-btn" onclick="showToast('프로필 수정')">프로필 수정</button></div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="settings-card"><div class="settings-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>보행 설정</div><div style="display:flex;flex-direction:column;gap:24px"><div class="slider-row"><div class="setting-row"><span class="setting-label" style="color:#5d605c">보행 속도</span><span class="setting-value">보통 (4.5 km/h)</span></div><div class="slider-track" onclick="showToast('속도 변경: 4.5 km/h')"><div class="slider-fill" style="width:55%"></div><div class="slider-thumb" style="left:55%"></div></div></div><div style="display:flex;flex-direction:column;gap:12px"><div class="setting-label" style="font-weight:600;color:#5d605c">보폭 (cm)</div><div style="position:relative"><input type="number" class="input-field" value="65" min="40" max="100" onchange="showToast('보폭: '+this.value+'cm')"><span class="input-suffix">cm</span></div></div></div></div>
+        <div class="settings-card"><div class="settings-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>알림</div><div style="display:flex;flex-direction:column;gap:16px"><div class="setting-row"><span class="setting-label">신호등 알림</span><div class="toggle on" onclick="toggleSetting(this,'신호등 알림')"><div class="toggle-knob"></div></div></div><div class="setting-row"><span class="setting-label">환승 알림</span><div class="toggle off" onclick="toggleSetting(this,'환승 알림')"><div class="toggle-knob"></div></div></div></div></div>
+        <div class="settings-card"><div class="settings-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>화면</div><div style="display:flex;flex-direction:column;gap:16px"><div class="setting-row"><span class="setting-label">다크 모드</span><div class="toggle off" onclick="toggleSetting(this,'다크 모드')"><div class="toggle-knob"></div></div></div><div class="setting-row" style="cursor:pointer" onclick="showToast('지도 스타일 선택')"><span class="setting-label">지도 스타일</span><svg width="8" height="14" viewBox="0 0 24 24" fill="none" stroke="#5d605c" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div></div></div>
+        <button class="logout-btn" onclick="handleLogout()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>로그아웃</button>
+      </div>
+      <div class="version-text">Version 2.4.0 (Serene Walk)</div>
+    </div>
+  </div>
+  <div class="bottom-nav" data-screen="profile"></div>
+</div>
+
+</div><!-- /phone-frame -->
+
+<script>
+// ===== NAV CONFIG =====
+const NAV_TABS = [
+  { id:'search',    icon:'map',    label:'Map' },
+  { id:'navigation',icon:'safety', label:'Safety' },
+  { id:'saved',     icon:'saved',  label:'Saved' },
+];
+const NAV_ICONS = {
+  map:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>',
+  map_fill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>',
+  safety: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0112 2a8 8 0 018 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>',
+  safety_fill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0112 2a8 8 0 018 8.2c0 7.3-8 11.8-8 11.8z"/></svg>',
+  saved:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-4-7 4V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>',
+  saved_fill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-4-7 4V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>',
+};
+
+// Which nav tab is active per screen
+const ACTIVE_TAB = {
+  search:'search', mapscreen:'search', saved:'saved', navigation:'navigation', profile:null
+};
+
+function buildBottomNav(screenId) {
+  const activeTab = ACTIVE_TAB[screenId];
+  let html = '';
+  NAV_TABS.forEach(tab => {
+    const isActive = tab.id === activeTab;
+    const icon = isActive ? NAV_ICONS[tab.icon+'_fill'] : NAV_ICONS[tab.icon];
+    html += `<button class="nav-item${isActive?' active':''}" onclick="goTo('${tab.id}')">${icon}<span>${tab.label}</span></button>`;
+  });
+  // Profile avatar always last
+  html += `<div class="nav-profile-thumb" onclick="goTo('profile')">Y</div>`;
+  return html;
+}
+
+// Render all bottom navs
+document.querySelectorAll('.bottom-nav[data-screen]').forEach(nav => {
+  nav.innerHTML = buildBottomNav(nav.dataset.screen);
+});
+
+// ===== SCREEN NAV =====
+const screenOrder = ['onboarding','auth','search','mapscreen','navigation','saved','profile'];
+let currentScreen = 'onboarding';
+
+function goTo(target) {
+  if (target === currentScreen) return;
+  const ci = screenOrder.indexOf(currentScreen);
+  const ti = screenOrder.indexOf(target);
+  const fwd = ti > ci;
+  const cur = document.getElementById(currentScreen);
+  const tgt = document.getElementById(target);
+  tgt.classList.remove('hidden-left','hidden-right','active');
+  tgt.classList.add(fwd ? 'hidden-right' : 'hidden-left');
+  tgt.offsetHeight; // reflow
+  cur.classList.remove('active');
+  cur.classList.add(fwd ? 'hidden-left' : 'hidden-right');
+  tgt.classList.remove('hidden-left','hidden-right');
+  tgt.classList.add('active');
+  currentScreen = target;
+  // Reset scroll
+  const scroll = tgt.querySelector('.screen-scroll');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+// ===== AUTH =====
+let isLogin = true;
+function switchAuth(mode) {
+  isLogin = mode === 'login';
+  document.getElementById('loginTab').classList.toggle('active', isLogin);
+  document.getElementById('registerTab').classList.toggle('active', !isLogin);
+  document.getElementById('pwConfirmGroup').style.display = isLogin ? 'none' : 'flex';
+  document.getElementById('formOptions').style.display = isLogin ? 'flex' : 'none';
+  document.getElementById('authSubmitBtn').textContent = isLogin ? '로그인' : '회원가입';
+  // Clear inputs on switch
+  document.querySelectorAll('#loginForm .form-input').forEach(i => { i.value=''; i.classList.remove('error'); });
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('emailInput');
+  const pw = document.getElementById('pwInput');
+  let valid = true;
+  if (!email.value) { email.classList.add('error'); valid = false; } else { email.classList.remove('error'); }
+  if (!pw.value || pw.value.length < 4) { pw.classList.add('error'); valid = false; } else { pw.classList.remove('error'); }
+  if (!isLogin) {
+    const pwc = document.getElementById('pwConfirmInput');
+    if (pwc.value !== pw.value) { pwc.classList.add('error'); valid = false; showToast('비밀번호가 일치하지 않습니다'); return; }
+  }
+  if (!valid) { showToast('입력 정보를 확인해주세요'); return; }
+  showToast(isLogin ? '로그인 성공!' : '회원가입 성공!');
+  setTimeout(() => goTo('search'), 600);
+}
+
+function socialLogin() {
+  showToast('소셜 로그인 성공!');
+  setTimeout(() => goTo('search'), 600);
+}
+
+function handleLogout() {
+  showToast('로그아웃 되었습니다');
+  setTimeout(() => goTo('auth'), 600);
+}
+
+function toggleCheck() { document.getElementById('checkBox').classList.toggle('checked'); }
+
+// ===== INTERACTIONS =====
+function toggleBookmark(btn) {
+  const svg = btn.querySelector('svg path');
+  const filled = btn.dataset.filled === 'true';
+  if (filled) { svg.setAttribute('fill','none'); svg.setAttribute('stroke','currentColor'); btn.dataset.filled='false'; showToast('북마크 해제'); }
+  else { svg.setAttribute('fill','#516452'); svg.setAttribute('stroke','#516452'); btn.dataset.filled='true'; showToast('북마크 저장!'); }
+}
+
+function selectDest(name) {
+  document.getElementById('searchInput').value = name;
+  showToast(`"${name}" 경로를 검색합니다`);
+  setTimeout(() => goTo('navigation'), 800);
+}
+
+function toggleSetting(el, name) {
+  const isOn = el.classList.contains('on');
+  el.classList.toggle('on', !isOn);
+  el.classList.toggle('off', isOn);
+  showToast(name + (isOn ? ' 꺼짐' : ' 켜짐'));
+}
+
+let sheetExpanded = true;
+function toggleSheet() {
+  const sheet = document.getElementById('bottomSheet');
+  sheetExpanded = !sheetExpanded;
+  sheet.style.transform = sheetExpanded ? 'translateY(0)' : 'translateY(calc(100% - 60px))';
+}
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ===== COUNTDOWNS =====
+let onbC=12, walkC=12, stopC=24, navSigC=12;
+setInterval(() => {
+  onbC = onbC<=0?15:onbC-1;
+  const oe=document.getElementById('onb-countdown'); if(oe) oe.textContent=onbC;
+  walkC = walkC<=0?15:walkC-1;
+  const we=document.getElementById('walkCounter'); if(we) we.textContent=walkC;
+  stopC = stopC<=0?30:stopC-1;
+  const se=document.getElementById('stopCounter'); if(se) se.textContent=stopC;
+  navSigC = navSigC<=0?15:navSigC-1;
+  const ne=document.getElementById('navSignalCount'); if(ne) ne.textContent=navSigC;
+}, 1000);
+</script>
+</body>
+</html>
